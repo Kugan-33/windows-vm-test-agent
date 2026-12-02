@@ -15,13 +15,13 @@ Code, comments, file names and JSON field names are in French; the glossary belo
 | What | Result |
 | --- | --- |
 | Original agent (1.0.0), in our VM, on 2026-12-02 | 22 checks out of 22 (both modes), then used for real by another project |
-| **Agent of this version (1.1.0), in the same VM, on 2026-12-02** (only the name of the share and some comments differ from `vm\Agent-Essai.ps1`) | **24 checks out of 24** (the 22 above and 2 new ones, both modes) after going back to a snapshot of the running VM, and again after going back to a powered-off one |
+| **This version (1.1.0) in the same VM, on 2026-12-02**, all from this repository: agent, `Installer-Agent.ps1` (run as SYSTEM), client, tester, `Piloter-VM.ps1` | **24 checks out of 24** (the 22 above and 2 new ones, both modes) after a resume, and again after a cold start; 12 out of 12 with `-var_SansSysteme`; uninstall, refusals and the exit codes met: as documented |
+| Same agent, installed for good in that VM (only the name of the share and some comments differ) | 24 out of 24 after going back to a snapshot of the running VM, and again after going back to a powered-off one |
 | Original agent, same 24 checks | 22 out of 24: the result of a script that leaves a program running was lost (fixed in 1.1.0) |
 | Agent 1.1.0 in that VM: a script of 45 s; an output file locked for a moment by the PC | presence never older than 15.3 s; complete result |
 | This generic version (1.1.0): syntax | PowerShell 7.6.10 and Windows PowerShell 5.1: no error |
 | This generic version: agent and client on a PC, without a VM (`tests\Essai-Sans-VM.ps1`) | 20 checks out of 20 with both modes (10 with the default, Session only) |
 | This generic version: error cases, VM cycle with a stand-in for `vmrun`, installer with simulated scheduled tasks (checks not in this repository) | all pass |
-| **Client, tester, `Piloter-VM.ps1` and `Installer-Agent.ps1` of this repository, with a real VM** | **not done yet** (our VM was driven by our own versions of them): please report what you see |
 
 The VM used for these checks: VMware Workstation Pro 26H1 (26.0.1, build 25688693), Windows 11 Pro 26H2 guest, VMware Tools 13.1.5. Other versions are untested.
 
@@ -185,7 +185,7 @@ Other virtualization software should work if the VM can read and write a shared 
 
 ## Known limits
 
-- Only the agent and four tools (`Attendre.ps1`, `Laisser-Programme.ps1`, `Lire-Chronologie.ps1`, `Verifier-MisesAJour.ps1`) have run in a real VM. The other scripts of this repository have not been used with one yet.
+- Not run in a real VM yet: `Couper-Son.ps1` and `Lire-OuvertureSession.ps1` of this version, `-var_SansSession`, and `Installer-Agent.ps1` from an administrator's window (it was run as SYSTEM). Please report what you see.
 - A program whose launcher has already ended can survive a timeout or a finished script.
 - Seen when reading the code, never met: when the agent stops a script or what it left behind, it also stops any program whose recorded launcher has the process number of that script. Windows reuses these numbers: an older, unrelated program whose launcher had the same number could be stopped too.
 - `vmrun` has no time limit in these scripts; an encrypted VM is not supported.
@@ -230,13 +230,13 @@ Code, commentaires, noms de fichiers et champs JSON sont en français ; le gloss
 | Quoi | Résultat |
 | --- | --- |
 | Agent d'origine (1.0.0), dans notre VM, le 2026-12-02 | 22 contrôles sur 22 (deux modes), puis utilisé en vrai par un autre projet |
-| **Agent de cette version (1.1.0), dans la même VM, le 2026-12-02** (seuls le nom du partage et des commentaires diffèrent de `vm\Agent-Essai.ps1`) | **24 contrôles sur 24** (les 22 ci-dessus et 2 nouveaux, deux modes) après retour à un instantané de VM en marche, puis après retour à un instantané éteint |
+| **Cette version (1.1.0) dans la même VM, le 2026-12-02**, tout venant de ce dépôt : agent, `Installer-Agent.ps1` (lancé en SYSTEM), client, testeur, `Piloter-VM.ps1` | **24 contrôles sur 24** (les 22 ci-dessus et 2 nouveaux, deux modes) après une reprise, puis après un démarrage à froid ; 12 sur 12 avec `-var_SansSysteme` ; désinstallation, refus et codes de sortie rencontrés : conformes à la documentation |
+| Le même agent, installé à demeure dans cette VM (seuls le nom du partage et des commentaires diffèrent) | 24 sur 24 après retour à un instantané de VM en marche, puis après retour à un instantané éteint |
 | Agent d'origine, mêmes 24 contrôles | 22 sur 24 : le résultat d'un script qui laisse un programme ouvert était perdu (corrigé dans la 1.1.0) |
 | Agent 1.1.0 dans cette VM : un script de 45 s ; un fichier de sortie verrouillé un instant par le PC | présence jamais plus vieille que 15,3 s ; résultat complet |
 | Cette version générique (1.1.0) : syntaxe | PowerShell 7.6.10 et Windows PowerShell 5.1 : aucune erreur |
 | Cette version générique : agent et client sur un PC, sans VM (`tests\Essai-Sans-VM.ps1`) | 20 contrôles sur 20 avec les deux modes (10 par défaut, Session seule) |
 | Cette version générique : cas d'erreur, cycle de la VM avec un faux `vmrun`, installeur avec des tâches planifiées simulées (essais absents de ce dépôt) | tous réussis |
-| **Client, testeur, `Piloter-VM.ps1` et `Installer-Agent.ps1` de ce dépôt, avec une vraie VM** | **pas encore fait** (notre VM a été pilotée par nos propres versions) : dites-nous ce que vous constatez |
 
 VM de ces essais : VMware Workstation Pro 26H1 (26.0.1, build 25688693), invité Windows 11 Pro 26H2, VMware Tools 13.1.5. Les autres versions n'ont pas été essayées.
 
@@ -400,7 +400,7 @@ D'autres logiciels de virtualisation devraient convenir si la VM peut lire et é
 
 ## Limites connues
 
-- Seuls l'agent et quatre outils (`Attendre.ps1`, `Laisser-Programme.ps1`, `Lire-Chronologie.ps1`, `Verifier-MisesAJour.ps1`) ont tourné dans une vraie VM. Les autres scripts de ce dépôt n'ont pas encore servi avec une vraie VM.
+- Pas encore essayés dans une vraie VM : `Couper-Son.ps1` et `Lire-OuvertureSession.ps1` de cette version, `-var_SansSession`, et `Installer-Agent.ps1` depuis une fenêtre d'administrateur (il a été lancé en SYSTEM). Dites-nous ce que vous constatez.
 - Un programme dont le lanceur est déjà terminé peut survivre à un délai dépassé ou à la fin d'un script.
 - Vu à la relecture du code, jamais rencontré : quand l'agent arrête un script ou ce qu'il a laissé, il arrête aussi tout programme dont le lanceur enregistré porte le numéro de ce script. Windows réutilise ces numéros : un programme plus ancien et sans rapport, dont le lanceur portait ce numéro, pourrait être arrêté aussi.
 - `vmrun` n'a pas de limite de temps dans ces scripts ; une VM chiffrée n'est pas prise en charge.
