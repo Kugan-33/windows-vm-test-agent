@@ -1,0 +1,7 @@
+# Langue : fr-FR
+# Réglages du PC (chemins personnels) : jamais en ligne
+Reglages.psd1
+# Journaux et rapports d'essais
+Journaux/
+# Réglages écrits par l'installeur dans la VM
+Reglages-Agent.json

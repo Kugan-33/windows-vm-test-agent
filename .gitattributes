@@ -1,0 +1,7 @@
+# Langue : fr-FR
+# Fins de ligne : LF dans le dépôt ; CRLF dans la copie de travail pour les scripts Windows (BOM UTF-8 conservé).
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.psm1 text eol=crlf
+*.psd1 text eol=crlf
+LICENSE text eol=lf
