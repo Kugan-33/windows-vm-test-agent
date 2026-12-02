@@ -15,12 +15,15 @@ Code, comments, file names and JSON field names are in French; the glossary belo
 | What | Result |
 | --- | --- |
 | Original agent (1.0.0), in our VM, on 2026-12-02 | 22 checks out of 22 (both modes), then used for real by another project |
+| **Agent of this version (1.1.0), in the same VM, on 2026-12-02** (only the name of the share and some comments differ from `vm\Agent-Essai.ps1`) | **24 checks out of 24** (the 22 above and 2 new ones, both modes) after going back to a snapshot of the running VM, and again after going back to a powered-off one |
+| Original agent, same 24 checks | 22 out of 24: the result of a script that leaves a program running was lost (fixed in 1.1.0) |
+| Agent 1.1.0 in that VM: a script of 45 s; an output file locked for a moment by the PC | presence never older than 15.3 s; complete result |
 | This generic version (1.1.0): syntax | PowerShell 7.6.10 and Windows PowerShell 5.1: no error |
 | This generic version: agent and client on a PC, without a VM (`tests\Essai-Sans-VM.ps1`) | 20 checks out of 20 with both modes (10 with the default, Session only) |
 | This generic version: error cases, VM cycle with a stand-in for `vmrun`, installer with simulated scheduled tasks (checks not in this repository) | all pass |
-| **This generic version inside a real VM** | **not done yet**: please report what you see |
+| **Client, tester, `Piloter-VM.ps1` and `Installer-Agent.ps1` of this repository, with a real VM** | **not done yet** (our VM was driven by our own versions of them): please report what you see |
 
-The VM used for the original agent: VMware Workstation Pro 26H1 (26.0.1, build 25688693), Windows 11 Pro 26H2 guest, VMware Tools 13.1.5. Other versions are untested.
+The VM used for these checks: VMware Workstation Pro 26H1 (26.0.1, build 25688693), Windows 11 Pro 26H2 guest, VMware Tools 13.1.5. Other versions are untested.
 
 ## Requirements
 
@@ -55,7 +58,7 @@ It copies the agent to `C:\ProgramData\Agent-Essai` and registers two scheduled 
 
 `Tester-Agent.ps1` also copies the tools of `vm\outils` into the share, in `Agent-Essai\Outils`.
 
-**5. Snapshot.** Take it with the agents running, for example under the name `Propre` (the one used in the examples): see the VMware pitfalls below. Session mode needs an open session: a snapshot taken with the session open brings it back, and after a cold start Windows must log on by itself.
+**5. Snapshot.** Take it with the agents running, at least 30 minutes after a cold start, for example under the name `Propre` (the one used in the examples): see the VMware pitfalls below. Session mode needs an open session: a snapshot taken with the session open brings it back, and after a cold start Windows must log on by itself.
 
 **6. Test cycle.**
 
@@ -120,14 +123,14 @@ The result folder `Agent-Essai\Resultats\<Id>\` holds `demande.json`, `sortie.tx
 - `var_Code` is the exit code of the script (`null` if it never started or was stopped by the timeout).
 - `var_SortiesCompletes` is `false` when `sortie.txt` or `erreurs.txt` could not be written: the texts are then incomplete.
 - `var_Erreur` is set when the agent itself had a problem: script not found, invalid request, request interrupted because the VM went back to a snapshot. An interrupted request has only `var_Id`, `var_Mode`, `var_Code`, `var_DelaiDepasse`, `var_Fin`, `var_VersionAgent` and `var_Erreur`.
-- A script may end while a program it started still holds its output open (`Start-Process -NoNewWindow`): its code and output are kept, and that program is stopped about 15 s later (a program whose launcher has already ended is not stopped; the result may then arrive up to 45 s after the end of the script).
+- A script may end while a program it started still holds its output open (`Start-Process -NoNewWindow`): its code and output are kept, and that program is stopped about 15 s later (a program whose launcher has already ended is not stopped; the result may then arrive up to 45 s after the end of the script). A program started with `Start-Process` without `-NoNewWindow` does not hold that output: the result arrives at once and the program keeps running.
 - `Agent-Essai\Etat\Agent-<Mode>.json` is refreshed every 15 s with the state of the agent (`pret` = idle, `occupe` = busy), also during a long script. The clock of the VM must be within 60 s of the PC's (VMware Tools keep it so).
 
 Exit codes of `Agent-Client.ps1`: the exit code of the script, otherwise **90** agent absent, **91** no result in time, **92** error reported by the agent, **93** timeout of the script, **94** wrong settings or use (no `Reglages.psd1`, exchange folder missing). `-var_Etat` returns 0, or 94 if the settings are missing. A script may itself exit with 90 to 94: check `var_Erreur` and `var_DelaiDepasse`. When there is no result (91, Ctrl+C), a request the agent has not taken yet is removed, so that it does not run later in a clean VM. A result that arrives afterwards can be read in `Agent-Essai\Resultats\<Id>`. With `-var_FormatJson`, standard output holds only the JSON; the request id is written to the error stream.
 
-From another shell, keep the exit code (without `exit $LASTEXITCODE`, every failure becomes 1). **bash:** `pwsh -NoProfile -Command '& .\hote\Agent-Client.ps1 -var_Script "Essais\Mon-Essai.ps1" -var_FormatJson; exit $LASTEXITCODE'`. **cmd.exe:** `pwsh -NoProfile -Command "& .\hote\Agent-Client.ps1 -var_Script 'Essais\Mon-Essai.ps1' -var_FormatJson; exit $LASTEXITCODE"`. In PowerShell 7 itself, call the script directly.
+From another shell, keep the exit code (without `exit $LASTEXITCODE`, every failure becomes 1) and ask for UTF-8 (without `[Console]::OutputEncoding`, the JSON comes out in the code page of the console, 850 on our PC: `é` is garbled and `€` becomes `?`). **bash:** `pwsh -NoProfile -Command '[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); & .\hote\Agent-Client.ps1 -var_Script "Essais\Mon-Essai.ps1" -var_FormatJson; exit $LASTEXITCODE'`. **cmd.exe:** `pwsh -NoProfile -Command "[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); & .\hote\Agent-Client.ps1 -var_Script 'Essais\Mon-Essai.ps1' -var_FormatJson; exit $LASTEXITCODE"`. In PowerShell 7 itself, call the script directly.
 
-Output in Windows PowerShell 5.1 uses the OEM code page by default: a character that page lacks (such as `€`) becomes `?`. To keep everything, start your script with `[Console]::OutputEncoding = New-Object Text.UTF8Encoding($false)`.
+In the VM, output in Windows PowerShell 5.1 also uses the OEM code page by default: a character that page lacks (such as `€`) becomes `?`. To keep everything, start your script with `[Console]::OutputEncoding = New-Object Text.UTF8Encoding($false)`.
 
 ## Driving the VM: `Piloter-VM.ps1`
 
@@ -155,8 +158,9 @@ Example, after `Tester-Agent.ps1` has copied them: `.\hote\Agent-Client.ps1 -var
 ## VMware pitfalls we met
 
 1. **After resuming a snapshot taken while the VM was running, `vmrun checkToolsState` answers `installed`**, and `vmrun getGuestIPAddress` says that the VMware Tools are not running, although they are (`vmware.log` shows them starting, the shared folder works, a clean stop works). The same happens on a cold start from a powered-off snapshot. It did answer `running` during the installation of Windows. Do not use it as a "ready" signal: `Lancer` waits for the presence of the agent instead. (VMware Workstation 26.0.1, 2026-12-02; cause unknown.)
-2. **A snapshot of a running VM is slow: 27 minutes for 16 GB of memory** on our machine (1,624 s, or about 10 MB/s on average; on one thread, in the background: `MainMem: Begin lazy IO` and `End lazy IO` in `vmware.log`). Do not conclude that it is stuck while `vmrun` is running: watch `vmware.log` and plan for half an hour.
-3. Other lessons: in PowerShell 7, `ConvertFrom-Json` already turns ISO 8601 dates into dates; writing them back to text and reading them again in another language can swap day and month. An account without a password can be logged on automatically, which changes what a cold start looks like.
+2. **A snapshot of a running VM is slow: 25 to 28 minutes for 16 GB of memory** on our machine (three snapshots: 1,474 s, 1,624 s and 1,705 s, or roughly 10 MB/s; on one thread, in the background: `MainMem: Begin lazy IO` and `End lazy IO` in `vmware.log`). Do not conclude that it is stuck while `vmrun` is running: watch `vmware.log` and plan for half an hour.
+3. **A snapshot of a running VM taken too soon after a start replays Windows maintenance.** In our VM, about 10 minutes after a cold start, Windows ran a "boot optimization" of the disk: about 6 GB written in half a minute (event 258 of `Microsoft-Windows-Defrag`). With a snapshot taken 9 minutes after a start (quiet processor), Windows ran it half a minute after the resume: 6,440 MB written in 5 minutes. With one taken 32 minutes after a start: 10 MB in the 6 minutes after the resume. Wait at least 30 minutes after a cold start.
+4. Other lessons: in PowerShell 7, `ConvertFrom-Json` already turns ISO 8601 dates into dates; writing them back to text and reading them again in another language can swap day and month. An account without a password can be logged on automatically, which changes what a cold start looks like.
 
 ## Security: read this
 
@@ -181,8 +185,9 @@ Other virtualization software should work if the VM can read and write a shared 
 
 ## Known limits
 
-- This generic version has not run in a real VM yet.
+- Only the agent and four tools (`Attendre.ps1`, `Laisser-Programme.ps1`, `Lire-Chronologie.ps1`, `Verifier-MisesAJour.ps1`) have run in a real VM. The other scripts of this repository have not been used with one yet.
 - A program whose launcher has already ended can survive a timeout or a finished script.
+- Seen when reading the code, never met: when the agent stops a script or what it left behind, it also stops any program whose recorded launcher has the process number of that script. Windows reuses these numbers: an older, unrelated program whose launcher had the same number could be stopped too.
 - `vmrun` has no time limit in these scripts; an encrypted VM is not supported.
 - Not verified: whether the Task Scheduler restarts the Session agent if it ever stops on its own (it is started through `conhost`, whose exit code may hide the failure). Its presence file tells you whether it is there.
 
@@ -225,12 +230,15 @@ Code, commentaires, noms de fichiers et champs JSON sont en français ; le gloss
 | Quoi | Résultat |
 | --- | --- |
 | Agent d'origine (1.0.0), dans notre VM, le 2026-12-02 | 22 contrôles sur 22 (deux modes), puis utilisé en vrai par un autre projet |
+| **Agent de cette version (1.1.0), dans la même VM, le 2026-12-02** (seuls le nom du partage et des commentaires diffèrent de `vm\Agent-Essai.ps1`) | **24 contrôles sur 24** (les 22 ci-dessus et 2 nouveaux, deux modes) après retour à un instantané de VM en marche, puis après retour à un instantané éteint |
+| Agent d'origine, mêmes 24 contrôles | 22 sur 24 : le résultat d'un script qui laisse un programme ouvert était perdu (corrigé dans la 1.1.0) |
+| Agent 1.1.0 dans cette VM : un script de 45 s ; un fichier de sortie verrouillé un instant par le PC | présence jamais plus vieille que 15,3 s ; résultat complet |
 | Cette version générique (1.1.0) : syntaxe | PowerShell 7.6.10 et Windows PowerShell 5.1 : aucune erreur |
 | Cette version générique : agent et client sur un PC, sans VM (`tests\Essai-Sans-VM.ps1`) | 20 contrôles sur 20 avec les deux modes (10 par défaut, Session seule) |
 | Cette version générique : cas d'erreur, cycle de la VM avec un faux `vmrun`, installeur avec des tâches planifiées simulées (essais absents de ce dépôt) | tous réussis |
-| **Cette version générique dans une vraie VM** | **pas encore fait** : dites-nous ce que vous constatez |
+| **Client, testeur, `Piloter-VM.ps1` et `Installer-Agent.ps1` de ce dépôt, avec une vraie VM** | **pas encore fait** (notre VM a été pilotée par nos propres versions) : dites-nous ce que vous constatez |
 
-VM de l'agent d'origine : VMware Workstation Pro 26H1 (26.0.1, build 25688693), invité Windows 11 Pro 26H2, VMware Tools 13.1.5. Les autres versions n'ont pas été essayées.
+VM de ces essais : VMware Workstation Pro 26H1 (26.0.1, build 25688693), invité Windows 11 Pro 26H2, VMware Tools 13.1.5. Les autres versions n'ont pas été essayées.
 
 ## Prérequis
 
@@ -265,7 +273,7 @@ Il copie l'agent dans `C:\ProgramData\Agent-Essai` et inscrit deux tâches plani
 
 `Tester-Agent.ps1` copie aussi les outils de `vm\outils` dans le partage, dans `Agent-Essai\Outils`.
 
-**5. Instantané.** Le prendre agents en marche, par exemple sous le nom `Propre` (celui des exemples) : voir les pièges VMware plus bas. Le mode Session demande une session ouverte : un instantané pris session ouverte la rend au retour, et après un démarrage à froid Windows doit ouvrir la session de lui-même.
+**5. Instantané.** Le prendre agents en marche, au moins 30 minutes après un démarrage à froid, par exemple sous le nom `Propre` (celui des exemples) : voir les pièges VMware plus bas. Le mode Session demande une session ouverte : un instantané pris session ouverte la rend au retour, et après un démarrage à froid Windows doit ouvrir la session de lui-même.
 
 **6. Cycle d'essai.**
 
@@ -330,14 +338,14 @@ Le dossier de résultat `Agent-Essai\Resultats\<Id>\` contient `demande.json`, `
 - `var_Code` est le code de sortie du script (`null` s'il n'a pas démarré ou si le délai l'a arrêté).
 - `var_SortiesCompletes` vaut `false` quand `sortie.txt` ou `erreurs.txt` n'a pas pu être écrit : les textes sont alors incomplets.
 - `var_Erreur` est renseigné quand l'agent lui-même a eu un problème : script introuvable, demande invalide, demande interrompue par un retour à un instantané. Une demande interrompue n'a que `var_Id`, `var_Mode`, `var_Code`, `var_DelaiDepasse`, `var_Fin`, `var_VersionAgent` et `var_Erreur`.
-- Un script peut se terminer en laissant un programme qui garde sa sortie ouverte (`Start-Process -NoNewWindow`) : son code et sa sortie sont conservés, et ce programme est arrêté environ 15 s plus tard (un programme dont le lanceur est déjà terminé ne l'est pas ; le résultat peut alors arriver jusqu'à 45 s après la fin du script).
+- Un script peut se terminer en laissant un programme qui garde sa sortie ouverte (`Start-Process -NoNewWindow`) : son code et sa sortie sont conservés, et ce programme est arrêté environ 15 s plus tard (un programme dont le lanceur est déjà terminé ne l'est pas ; le résultat peut alors arriver jusqu'à 45 s après la fin du script). Un programme lancé par `Start-Process` sans `-NoNewWindow` ne garde pas cette sortie : le résultat arrive tout de suite et le programme continue de tourner.
 - `Agent-Essai\Etat\Agent-<Mode>.json` est rafraîchi toutes les 15 s avec l'état de l'agent (`pret` ou `occupe`), y compris pendant un long script. L'horloge de la VM doit être à moins de 60 s de celle du PC (les VMware Tools s'en chargent).
 
 Codes de sortie d'`Agent-Client.ps1` : celui du script, sinon **90** agent absent, **91** aucun résultat à temps, **92** erreur signalée par l'agent, **93** délai du script dépassé, **94** réglages ou usage incorrects (pas de `Reglages.psd1`, dossier d'échanges absent). `-var_Etat` rend 0, ou 94 si les réglages manquent. Un script peut lui-même sortir avec 90 à 94 : vérifier `var_Erreur` et `var_DelaiDepasse`. Sans résultat (91, Ctrl+C), une demande que l'agent n'a pas encore prise est retirée, pour qu'elle ne s'exécute pas plus tard dans une VM propre. Un résultat arrivé après coup se lit dans `Agent-Essai\Resultats\<Id>`. Avec `-var_FormatJson`, la sortie standard ne contient que le JSON ; l'identifiant de la demande est écrit sur la sortie d'erreur.
 
-Depuis un autre interpréteur, garder le code de sortie (sans `exit $LASTEXITCODE`, tout échec devient 1). **bash :** `pwsh -NoProfile -Command '& .\hote\Agent-Client.ps1 -var_Script "Essais\Mon-Essai.ps1" -var_FormatJson; exit $LASTEXITCODE'`. **cmd.exe :** `pwsh -NoProfile -Command "& .\hote\Agent-Client.ps1 -var_Script 'Essais\Mon-Essai.ps1' -var_FormatJson; exit $LASTEXITCODE"`. Dans PowerShell 7 lui-même, appeler le script directement.
+Depuis un autre interpréteur, garder le code de sortie (sans `exit $LASTEXITCODE`, tout échec devient 1) et demander l'UTF-8 (sans `[Console]::OutputEncoding`, le JSON sort dans la page de code de la console, 850 sur notre PC : `é` est illisible et `€` devient `?`). **bash :** `pwsh -NoProfile -Command '[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); & .\hote\Agent-Client.ps1 -var_Script "Essais\Mon-Essai.ps1" -var_FormatJson; exit $LASTEXITCODE'`. **cmd.exe :** `pwsh -NoProfile -Command "[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); & .\hote\Agent-Client.ps1 -var_Script 'Essais\Mon-Essai.ps1' -var_FormatJson; exit $LASTEXITCODE"`. Dans PowerShell 7 lui-même, appeler le script directement.
 
-Sous Windows PowerShell 5.1, la sortie utilise par défaut la page de code OEM : un caractère absent de cette page (comme `€`) devient `?`. Pour tout garder, commencer le script par `[Console]::OutputEncoding = New-Object Text.UTF8Encoding($false)`.
+Dans la VM, la sortie de Windows PowerShell 5.1 utilise aussi par défaut la page de code OEM : un caractère absent de cette page (comme `€`) devient `?`. Pour tout garder, commencer le script par `[Console]::OutputEncoding = New-Object Text.UTF8Encoding($false)`.
 
 ## Piloter la VM : `Piloter-VM.ps1`
 
@@ -365,8 +373,9 @@ Exemple, une fois copiés par `Tester-Agent.ps1` : `.\hote\Agent-Client.ps1 -var
 ## Pièges VMware rencontrés
 
 1. **Après la reprise d'un instantané pris VM en marche, `vmrun checkToolsState` répond `installed`**, et `vmrun getGuestIPAddress` dit que les VMware Tools ne tournent pas, alors qu'ils tournent (`vmware.log` montre leur démarrage, le dossier partagé fonctionne, un arrêt propre fonctionne). Même chose au démarrage à froid depuis un instantané éteint. Pendant l'installation de Windows, il répondait bien `running`. Ne pas s'en servir comme signal « prête » : `Lancer` attend la présence de l'agent. (VMware Workstation 26.0.1, 2026-12-02 ; cause inconnue.)
-2. **Un instantané de VM en marche est lent : 27 minutes pour 16 Go de mémoire** sur notre machine (1 624 s, soit environ 10 Mo/s en moyenne ; sur un seul fil, en tâche de fond : `MainMem: Begin lazy IO` et `End lazy IO` dans `vmware.log`). Ne pas conclure à un blocage tant que `vmrun` tourne : suivre `vmware.log` et prévoir une demi-heure.
-3. Autres leçons : sous PowerShell 7, `ConvertFrom-Json` transforme déjà les dates ISO 8601 en dates ; les réécrire en texte puis les relire dans une autre langue peut inverser jour et mois. Un compte sans mot de passe peut être ouvert automatiquement, ce qui change l'allure d'un démarrage à froid.
+2. **Un instantané de VM en marche est lent : 25 à 28 minutes pour 16 Go de mémoire** sur notre machine (trois instantanés : 1 474 s, 1 624 s et 1 705 s, soit environ 10 Mo/s ; sur un seul fil, en tâche de fond : `MainMem: Begin lazy IO` et `End lazy IO` dans `vmware.log`). Ne pas conclure à un blocage tant que `vmrun` tourne : suivre `vmware.log` et prévoir une demi-heure.
+3. **Un instantané de VM en marche pris trop tôt après un démarrage rejoue l'entretien de Windows.** Dans notre VM, environ 10 minutes après un démarrage à froid, Windows a lancé une « optimisation du démarrage » du disque : environ 6 Go écrits en une demi-minute (événement 258 de `Microsoft-Windows-Defrag`). Avec un instantané pris 9 minutes après un démarrage (processeur calme), Windows l'a lancée une demi-minute après la reprise : 6 440 Mo écrits en 5 minutes. Avec un instantané pris 32 minutes après un démarrage : 10 Mo dans les 6 minutes suivant la reprise. Attendre au moins 30 minutes après un démarrage à froid.
+4. Autres leçons : sous PowerShell 7, `ConvertFrom-Json` transforme déjà les dates ISO 8601 en dates ; les réécrire en texte puis les relire dans une autre langue peut inverser jour et mois. Un compte sans mot de passe peut être ouvert automatiquement, ce qui change l'allure d'un démarrage à froid.
 
 ## Sécurité : à lire
 
@@ -391,8 +400,9 @@ D'autres logiciels de virtualisation devraient convenir si la VM peut lire et é
 
 ## Limites connues
 
-- Cette version générique n'a pas encore tourné dans une vraie VM.
+- Seuls l'agent et quatre outils (`Attendre.ps1`, `Laisser-Programme.ps1`, `Lire-Chronologie.ps1`, `Verifier-MisesAJour.ps1`) ont tourné dans une vraie VM. Les autres scripts de ce dépôt n'ont pas encore servi avec une vraie VM.
 - Un programme dont le lanceur est déjà terminé peut survivre à un délai dépassé ou à la fin d'un script.
+- Vu à la relecture du code, jamais rencontré : quand l'agent arrête un script ou ce qu'il a laissé, il arrête aussi tout programme dont le lanceur enregistré porte le numéro de ce script. Windows réutilise ces numéros : un programme plus ancien et sans rapport, dont le lanceur portait ce numéro, pourrait être arrêté aussi.
 - `vmrun` n'a pas de limite de temps dans ces scripts ; une VM chiffrée n'est pas prise en charge.
 - Non vérifié : si le Planificateur de tâches relance l'agent Session quand il s'arrête de lui-même (il est lancé par `conhost`, dont le code de sortie peut masquer l'échec). Son fichier de présence dit s'il est là.
 
