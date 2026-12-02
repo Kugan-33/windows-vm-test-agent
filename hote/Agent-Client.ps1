@@ -27,8 +27,9 @@
     Demande sans résultat (91, Ctrl+C) : si l'agent ne l'a pas encore prise en charge, elle est retirée, pour qu'elle
     ne s'exécute pas plus tard, dans une VM redevenue propre.
     Un script de la VM peut aussi sortir avec 90 à 94 : en cas de doute, lire var_Erreur et var_DelaiDepasse.
-    Avec -var_FormatJson, la sortie standard ne contient que le JSON ; l'identifiant de la demande est écrit sur la
-    sortie d'erreur (pour retrouver un résultat tardif dans Resultats\<Id>).
+    Avec -var_FormatJson, la sortie standard ne contient que le JSON, en ASCII seul (« é » y est écrit \u00e9) : une fois
+    le JSON lu, les textes sont exacts quelle que soit la page de code de la console. L'identifiant de la demande est
+    écrit sur la sortie d'erreur (pour retrouver un résultat tardif dans Resultats\<Id>).
 
 .EXAMPLE
     .\Agent-Client.ps1 -var_Script 'Essais\Mon-Essai.ps1' -var_Mode Session -var_DelaiMaxSecondes 600
@@ -59,6 +60,9 @@ $con_NomFichierReglages    = 'Reglages.psd1'   # modèle : Reglages.exemple.psd1
 $con_NomEchanges           = 'Agent-Essai'     # sous-dossier du partage utilisé par l'agent (même nom que dans Agent-Essai.ps1)
 $con_ScrutationMs          = 1000
 $con_VersionFormat         = 1
+# JSON écrit en ASCII seul (« é » devient \u00e9) : pwsh écrit dans la page de code de la console (souvent 850), que bash,
+# Python ou un autre PowerShell ne lisent pas tous de la même façon ; l'ASCII, lui, est lu pareil partout.
+$con_EchappementJson       = 'EscapeNonAscii'
 $con_CodeAgentAbsent       = 90
 $con_CodeSansResultat      = 91
 $con_CodeErreurAgent       = 92
@@ -179,7 +183,7 @@ if (Test-Path -LiteralPath $var_FichierErreurs) { $var_Erreurs = [IO.File]::Read
 $var_Resultat | Add-Member -NotePropertyName 'var_Sortie' -NotePropertyValue $var_Sortie -Force
 $var_Resultat | Add-Member -NotePropertyName 'var_Erreurs' -NotePropertyValue $var_Erreurs -Force
 $var_Resultat | Add-Member -NotePropertyName 'var_DossierResultat' -NotePropertyValue $var_DossierResultat -Force
-if ($var_FormatJson) { Write-Output ($var_Resultat | ConvertTo-Json -Depth 6 -Compress) } else { Write-Output $var_Resultat }
+if ($var_FormatJson) { Write-Output ($var_Resultat | ConvertTo-Json -Depth 6 -Compress -EscapeHandling $con_EchappementJson) } else { Write-Output $var_Resultat }
 
 if ($var_Resultat.var_Erreur) { exit $con_CodeErreurAgent }
 if ($var_Resultat.var_DelaiDepasse) { exit $con_CodeDelaiDepasse }

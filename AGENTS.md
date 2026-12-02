@@ -26,7 +26,7 @@ Run from PowerShell 7, in the folder of the repository.
 - `<snapshot>`: exact name, capital letters included (`Piloter-VM.ps1 -var_Etape Etat` lists them).
 - From bash: `pwsh -NoProfile -Command '& .\hote\Agent-Client.ps1 …; exit $LASTEXITCODE'` (single quotes); from cmd.exe, the same with double quotes outside and single quotes inside. Use `-Command` rather than `-File`, which does not accept list parameters such as `-var_Arguments` or `-var_Modes`. In PowerShell 7 itself, call the script directly.
 - `-var_Script`: path of a `.ps1` relative to the shared folder (first copy your script there, saved as **UTF-8 with BOM**), or an absolute path inside the VM.
-- `-var_FormatJson` prints one JSON line on standard output (the request id goes to the error stream); `var_Sortie` and `var_Erreurs` hold the output and error text (`var_SortiesCompletes` is `false` if they were lost).
+- `-var_FormatJson` prints one JSON line on standard output, in plain ASCII: parse it (`é` is written `\u00e9`). The request id goes to the error stream. `var_Sortie` and `var_Erreurs` hold the output and error text (`var_SortiesCompletes` is `false` if they were lost).
 - Modes: `Session` (desktop, normal rights, needs an open session) and `Systeme` (SYSTEM, no desktop).
 - Diagnostic tools, once copied to the share by `Tester-Agent.ps1`: `-var_Script 'Agent-Essai\Outils\Verifier-MisesAJour.ps1'`, for example.
 
@@ -75,7 +75,7 @@ Lancer depuis PowerShell 7, dans le dossier du dépôt.
 - `<instantané>` : nom exact, majuscules comprises (`Piloter-VM.ps1 -var_Etape Etat` les liste).
 - Depuis bash : `pwsh -NoProfile -Command '& .\hote\Agent-Client.ps1 …; exit $LASTEXITCODE'` (apostrophes) ; depuis cmd.exe, la même chose avec des guillemets dehors et des apostrophes dedans. Préférer `-Command` à `-File`, qui n'accepte pas les paramètres de liste comme `-var_Arguments` ou `-var_Modes`. Dans PowerShell 7 lui-même, appeler le script directement.
 - `-var_Script` : chemin d'un `.ps1` relatif au dossier partagé (y copier le script d'abord, enregistré en **UTF-8 avec BOM**), ou chemin absolu dans la VM.
-- `-var_FormatJson` écrit une seule ligne JSON sur la sortie standard (l'identifiant de la demande va sur la sortie d'erreur) ; `var_Sortie` et `var_Erreurs` contiennent la sortie et les erreurs (`var_SortiesCompletes` vaut `false` si elles ont été perdues).
+- `-var_FormatJson` écrit une seule ligne JSON sur la sortie standard, en ASCII seul : la lire comme du JSON (`é` est écrit `\u00e9`). L'identifiant de la demande va sur la sortie d'erreur. `var_Sortie` et `var_Erreurs` contiennent la sortie et les erreurs (`var_SortiesCompletes` vaut `false` si elles ont été perdues).
 - Modes : `Session` (bureau, droits normaux, session ouverte exigée) et `Systeme` (SYSTEM, sans bureau).
 - Outils de diagnostic, une fois copiés dans le partage par `Tester-Agent.ps1` : `-var_Script 'Agent-Essai\Outils\Verifier-MisesAJour.ps1'`, par exemple.
 
